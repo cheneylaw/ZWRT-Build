@@ -71,46 +71,47 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 目前定义了 **13 个机型**，本工作流默认只把这些里的 6 个暴露成可勾选项，其余按需接入。
+上游 `target/linux/zte/image/` 定义的 **13 个机型**全部接入了工作流，都是勾选项。默认只勾前两台，其余按需点开。
 
-### 已接入（可直接勾选）
+| 默认 | input | Profile | 机型 | 产物 |
+|:---:|---|---|---|---|
+| ✅ | `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
+| ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade + itb |
+| | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*测试，未实机验证* | **仅 itb** |
+| | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
+| | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
+| | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_f7015uv3b` | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_f7015tv3` | `zte_f7015tv3` | ZTE ZXHN F7015TV3<br>*2026-12-05 新增* | sysupgrade + itb |
+| | `dev_zte_f7615uv3b` | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2<br>*测试，未实机验证* | sysupgrade + itb |
+| | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
+| | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
 
-| input | Profile | 机型 | 硬件概况 | 产物 |
-|---|---|---|---|---|
-| `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | ZX279133，512 MiB；10G XG-PON / 10G-EPON 光口；1×2.5G + 3×1G + USB；`zxboot` 32 MiB kernel1 槽 + 211 MiB UBI | sysupgrade + itb |
-| `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*测试，未实机验证* | ZX279133，512 MiB；Combo PON（默认 10G XG-PON，支持 GPON / 10G-EPON）；1×2.5G + 3×1G + MT7916 Wi-Fi 6 | sysupgrade + itb |
-| `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*测试，未实机验证* | **ZX279132 四核**，512 MiB；10G XG-PON / 10G-EPON；1×2.5G + 3×1G + USB + MT7916 | **仅 itb**（见下） |
-| `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | ZX279133，512 MiB；10G XG-PON / 10G-EPON；1×2.5G + 3×1G | sysupgrade + itb |
-| `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | ZX279133，512 MiB；1×2.5G WAN + 4×2.5G LAN（RTL8372N DSA）；128 MiB SPI-NAND 原厂双槽可互切 | sysupgrade + itb |
-| `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | 同上，改为 16 MiB kernel + 106 MiB 单槽 UBI | sysupgrade + itb |
+定时构建编 `star_sg350h` + `zte_f7005mv3`。
 
-定时构建只编 `star_sg350h` 与 `zte_g7615av5`。
-
-> **G7615 目前不出 `sysupgrade.bin`**：上游 `pon-onus.mk` 里 `IMAGES :=` 被清空，等待社区 webuboot 分区方案定型，现阶段只能出 `initramfs.itb` 做内存引导测试。
-
-### 上游已支持、本工作流未接入
-
-| Profile | 机型 | 备注 |
-|---|---|---|
-| `cmdc_hx5-9salite` | CMDC HX5-9saLite | OEM F627 V6.0，无 Wi-Fi |
-| `skyworth_sk-d840n` | Skyworth SK-D840N | 中国移动无 Wi-Fi ONU，ZX279133 |
-| `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU | 联通，带 MT7916 Wi-Fi，测试阶段 |
-| `zte_f7015uv3b` | ZTE ZXHN F7015UV3b | 联通无 Wi-Fi 光猫 |
-| `zte_f7015tv3` | ZTE ZXHN F7015TV3 | 2026-12-05 新增，上游 README 机型表尚未收录 |
-| `zte_f7615uv3b` | ZTE ZXHN F7615UV3b | 联通 FTTR 主网关，带 Wi-Fi，测试阶段 |
-| `zte_g7615v2` | ZTE ZXHN G7615V2 | 联通 FTTR 主网关，带 Wi-Fi，测试阶段 |
-
-> 所有带 Wi-Fi 的 PON 机型（G7615、G7615AV5、SK-D849N CU、F7615UV3b、G7615V2）上游均标注为**测试阶段、未实机验证**，刷机前请确认能自行救砖。
+> **G7615 不出 `sysupgrade.bin`**：上游 `pon-onus.mk` 里 `IMAGES :=` 被清空，等 webuboot 分区方案定型，现阶段只能出 `initramfs.itb` 做内存引导测试。
+>
+> **带 Wi-Fi 的 PON 机型**（G7615、G7615AV5、SK-D849N CU、F7615UV3b、G7615V2）上游统一标注“测试 / 未实机验证”，刷机前请确认能自行救砖。
 
 ### 接入一个新机型
 
-在 `build-firmware.yml` 里改三处，删掉任何一处都会导致勾了不生效：
+上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
 
-1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_f7015tv3`
-2. `prepare` 步骤的 `env:` 里加 `D7: ${{ inputs.dev_zte_f7015tv3 }}`
-3. `prepare` 的 `run:` 里加 `[ "$D7" = "true" ] && list="$list zte_f7015tv3"`
+1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
+2. `prepare` 步骤的 `env:` 里加 `D14: ${{ inputs.dev_zte_xxx }}`
+3. `prepare` 的 `run:` 里加 `[ "$D14" = "true" ] && list="$list zte_xxx"`
 
 `list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
+
+### 关于输入页的排版
+
+GitHub 的 Run workflow 面板是按 input 顺序竖排的一列，无法分组或折叠。所以这里的做法是：
+
+- 按「默认勾选 → 其他光猫 → 路由器 → 开关」排序，常用的永远在最上面
+- description 全部压到一行以内（`SG350H · 211M UBI` 这种），避免每个选项占三行
+- 产品名放 description，Profile 名放 README，面板里保持干净
 
 ---
 
@@ -120,12 +121,14 @@ ZWRT-Build/
 
 Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
-| 参数 | 说明 |
-|---|---|
-| `dev_*` | 要编哪些机型，可多选，并行上限 2 |
-| `check_only` | 只解析配置不编译，约 2 分钟，用来验证包名 |
-| `release` | 编完是否创建 Release（定时触发总是创建） |
-| `upstream_ref` | 上游的 ref，默认 `master`，可填分支 / 标签 / commit |
+| 参数 | 默认 | 说明 |
+|---|:---:|---|
+| `dev_*` | 前两台 | 要编哪些机型，可多选，并行上限 2 |
+| `release` | ✅ | 编完创建 Release；定时触发总是创建 |
+| `check_only` | ⬜ | 只验证配置不编译，约 2 分钟，用来验证包名 |
+| `upstream_ref` | `master` | 上游的 ref，可填分支 / 标签 / commit |
+
+只想验证配置时记得把 `release` 关掉，否则 `check_only` 会先把 `release` 挡掉——两者同时为真时 `check_only` 优先，不会误发。
 
 **定时**
 
