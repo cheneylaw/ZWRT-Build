@@ -6,7 +6,8 @@ on:
   # 定时跑时用的是下面「默认被选中」的两台机型
   schedule:
     - cron: '0 21 * * *'
-  workflow_dispatch:
+      timezone: "Asia/Shanghai"
+ workflow_dispatch:
     inputs:
       # ---------- 默认勾选：日常出固件就这两台 ----------
       dev_star_sg350h:
