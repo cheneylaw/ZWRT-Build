@@ -37,7 +37,7 @@ on:
       dev_skyworth_sk-d849n-cu:
         description: 'SK-D849N CU'
         type: boolean
-default: false
+        default: false
       dev_zte_f7015uv3b:
         description: 'F7015UV3b'
         type: boolean
@@ -76,7 +76,7 @@ default: false
         default: false
       upstream_ref:
         description: '上游 ref（默认 master）'
-required: false
+        required: false
         type: string
         default: 'master'
 
@@ -110,7 +110,7 @@ jobs:
           D11: ${{ inputs.dev_zte_g7615v2 }}
           D12: ${{ inputs.dev_zte_zxslc-sr1010 }}
           D13: ${{ inputs.dev_zte_zxslc-sr1010-max }}
-run: |
+        run: |
           set -euo pipefail
           list=""
           [ "$D1" = "true" ] && list="$list star_sg350h"
@@ -131,7 +131,7 @@ run: |
             list="star_sg350h zte_f7005mv3"
           fi
           json=$(printf '%s\n' $list | python3 -c 'import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
-cnt=$(echo "$list" | wc -w)
+          cnt=$(echo "$list" | wc -w)
           echo "选中机型：$list"
           echo "devices=$json" >> "$GITHUB_OUTPUT"
           echo "count=$cnt" >> "$GITHUB_OUTPUT"
@@ -167,7 +167,7 @@ cnt=$(echo "$list" | wc -w)
       - name: 安装编译依赖
         env:
           DEBIAN_FRONTEND: noninteractive
-run: |
+        run: |
           set -e
           sudo apt-get -yqq update
           sudo bash -c 'bash <(curl -sL https://build-scripts.immortalwrt.org/init_build_environment.sh)'
@@ -197,7 +197,7 @@ run: |
       - name: 拷入构建配置文件
         run: |
           set -euo pipefail
-cfg="$GITHUB_WORKSPACE/cfg"
+          cfg="$GITHUB_WORKSPACE/cfg"
           cd "$BUILD_DIR/repo"
           shopt -s nullglob
           for f in plugins.conf plugins-*.conf packages.extra.conf feeds.extra.conf; do
@@ -223,7 +223,8 @@ cfg="$GITHUB_WORKSPACE/cfg"
           else
             echo "[i] 无额外 feed"
           fi
-- name: 恢复 dl 下载缓存
+
+      - name: 恢复 dl 下载缓存
         uses: actions/cache@v4
         with:
           path: /mnt/wrt/repo/dl
@@ -251,7 +252,7 @@ cfg="$GITHUB_WORKSPACE/cfg"
             esac
             if [ "${cnt:-0}" -lt "$min" ]; then
               echo "::error::feed '$f' 没有装上（期望至少 $min 个包），检查 feeds.conf.default 里对应的源是否可访问"
-exit 1
+              exit 1
             fi
           done
           echo "[OK] feeds 均已安装"
@@ -282,7 +283,7 @@ exit 1
 
             work="$BUILD_DIR/extpkg/$name"
             rm -rf "$work"; mkdir -p "$work"
-echo "[i] $name <- $url ${ref:+($ref)}"
+            echo "[i] $name <- $url ${ref:+($ref)}"
             if [ -n "$ref" ]; then
               git clone --depth 1 --branch "$ref" "$url" "$work/repo"
             else
@@ -305,7 +306,7 @@ echo "[i] $name <- $url ${ref:+($ref)}"
             echo "  -> package/$name  (PKG_NAME=${pkg:-未声明})"
             if [ -n "$pkg" ] && [ "$pkg" != "$name" ]; then
               echo "::warning::目录名 $name 与 PKG_NAME=$pkg 不一致，plugins.conf 里要写 $pkg"
-fi
+            fi
           done < packages.extra.conf
           echo "[OK] 外部插件已放入 package/"
 
@@ -334,7 +335,7 @@ fi
           [ -f "plugins-${DEVICE}.conf" ] && conf_files+=("plugins-${DEVICE}.conf")
           if [ ${#conf_files[@]} -eq 0 ]; then
             echo "[i] 没有 plugins.conf，保持默认配置"
-exit 0
+            exit 0
           fi
 
           add_list=""
@@ -362,7 +363,7 @@ exit 0
           make defconfig
 
           rc=0
-for n in $add_list; do
+          for n in $add_list; do
             if ! grep -q "^CONFIG_PACKAGE_${n}=y" .config; then
               if grep -q "^# CONFIG_PACKAGE_${n} is not set" .config; then
                 echo "::error::插件 '$n' 存在但被关闭了（依赖不满足或与其它包冲突）"
@@ -391,7 +392,7 @@ for n in $add_list; do
           cd "$BUILD_DIR/repo"
 
           STAMP=$(date +%y%m%d-%H%M)
-BASE=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
+          BASE=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
           if [ -z "$BASE" ]; then
             BASE=$(sed -n 's/^VERSION_NUMBER:=\$(if \$(VERSION_NUMBER),\$(VERSION_NUMBER),\([^)]*\))/\1/p' include/version.mk | head -1)
           fi
@@ -415,7 +416,7 @@ BASE=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || 
 
           # 跟随上游基础版本号：优先取 .config 里的版本号并去掉本流程追加的
           # -yyMMdd-HHMM 编译戳；取不到则从 version.mk 默认值提取（如 25.12-SNAPSHOT）。
-CFG_VER=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
+          CFG_VER=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
           if [ -n "$CFG_VER" ]; then
             BASE=$(echo "$CFG_VER" | sed -E 's/-[0-9]{6}-[0-9]{4}$//')
           else
@@ -434,7 +435,8 @@ CFG_VER=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' 
           sed -i "s|%BUILD_TIME%|$BUILD_TIME|" "$RELEASE_TPL"
 
           echo "[brand] 固件版本描述 = %D ${BASE} · CheneyLaw · $BUILD_TIME（LuCI 后缀已由编译期置空去除）"
-- name: 下载源码包
+
+      - name: 下载源码包
         if: ${{ !inputs.check_only }}
         run: |
           cd "$BUILD_DIR/repo"
@@ -464,7 +466,7 @@ CFG_VER=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' 
           mkdir -p upload
           shopt -s nullglob
           files=(bin/targets/zte/zx279133/*.bin bin/targets/zte/zx279133/*.itb)
-if [ ${#files[@]} -eq 0 ]; then
+          if [ ${#files[@]} -eq 0 ]; then
             echo "::error::未找到固件产物，编译可能未真正完成"; exit 1
           fi
           cp -v "${files[@]}" upload/
@@ -487,7 +489,7 @@ if [ ${#files[@]} -eq 0 ]; then
           done
           cp .config "upload/config-${DEVICE}.txt"
           ( cd upload && sha256sum * > sha256sums.txt )
-ls -lh upload
+          ls -lh upload
           echo "date=$(date +%y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
           echo "time_human=$(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M')" >> "$GITHUB_OUTPUT"
 
@@ -513,7 +515,7 @@ ls -lh upload
           # ---------- 2) 账号 / 密码 ----------
           PW_DESC="空密码（首次登录时密码框留空即可，SSH 同样免密）"
           if [ -f files/etc/shadow ] && [ -n "$(grep -m1 '^root:' files/etc/shadow | cut -d: -f2)" ]; then
-PW_DESC="已设置自定义密码（公开仓库不显示明文，见 files/etc/shadow）"
+            PW_DESC="已设置自定义密码（公开仓库不显示明文，见 files/etc/shadow）"
           fi
 
           # ---------- 3) 本次插件清单 ----------
@@ -531,7 +533,7 @@ PW_DESC="已设置自定义密码（公开仓库不显示明文，见 files/etc/
           # ---------- 5) 写 Markdown ----------
           {
             echo "## ZWRT 固件 · ${DEVICE}"
-echo
+            echo
             echo "| 项目 | 值 |"
             echo "|---|---|"
             echo "| 机型 | \`${DEVICE}\` |"
@@ -553,7 +555,7 @@ echo
             echo
             for f in upload/*.bin upload/*.itb; do
               [ -f "$f" ] || continue
-case "$(basename "$f")" in
+              case "$(basename "$f")" in
                 *squashfs-sysupgrade.bin) echo "- \`$(basename "$f")\`：系统内升级用" ;;
                 *initramfs-factory.bin)  echo "- \`$(basename "$f")\`：从原厂固件刷入用" ;;
                 *initramfs.itb)          echo "- \`$(basename "$f")\`：U-Boot / 原厂工具刷入用" ;;
@@ -580,7 +582,7 @@ case "$(basename "$f")" in
 
       - name: 创建 Release
         # 手动勾了 release，或者本次是定时触发，都发 Release
-if: ${{ (inputs.release || github.event_name == 'schedule') && !inputs.check_only }}
+        if: ${{ (inputs.release || github.event_name == 'schedule') && !inputs.check_only }}
         uses: softprops/action-gh-release@v2
         with:
           make_latest: true
@@ -607,7 +609,7 @@ if: ${{ (inputs.release || github.event_name == 'schedule') && !inputs.check_onl
           set +e   # 清理失败不影响主任务结论
           repo="${{ github.repository }}"
           devs=$(echo "$DEVICES" | tr -d '[]" ' | tr ',' ' ')
-echo "=== 保留每个机型最近 $KEEP 次：$devs ==="
+          echo "=== 保留每个机型最近 $KEEP 次：$devs ==="
 
           art=$(gh api "repos/$repo/actions/artifacts?per_page=100")
           rel=$(gh release list --limit 100 --json tagName,createdAt)
