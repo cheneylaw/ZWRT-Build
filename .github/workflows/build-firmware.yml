@@ -5,9 +5,9 @@ on:
   # 改间隔只动这一行：每天 '0 20 * * *' / 每 3 天 '0 20 */3 * *' / 每周一 '0 20 * * 1'
   # 定时跑时用的是下面「默认被选中」的两台机型
   schedule:
-  - cron: '0 21 * * *'
-    timezone: "Asia/Shanghai"
- workflow_dispatch:
+    - cron: '0 21 * * *'
+      timezone: "Asia/Shanghai"
+  workflow_dispatch:
     inputs:
       # ---------- 默认勾选：日常出固件就这两台 ----------
       dev_star_sg350h:
