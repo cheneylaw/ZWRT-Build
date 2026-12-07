@@ -1,11 +1,16 @@
 name: Build Firmware
 
 on:
-  # 定时自动编译：默认每天一次（21:00）
-  # 改间隔只动这一行：每天 '0 20 * * *' / 每 3 天 '0 20 */3 * *' / 每周一 '0 20 * * 1'
+  # 定时自动编译：每天北京时间 21:07
+  #   timezone 用 IANA 时区名，cron 按该时区解释（GitHub 已支持，不要再换算成 UTC）
+  #   分钟故意不写 0：整点是 schedule 最拥堵的时刻，容易被延迟甚至直接丢弃
+  # 改间隔只动这一行：
+  #   每天 21:07        '7 21 * * *'
+  #   每 3 天           '7 21 */3 * *'
+  #   每周一 21:07      '7 21 * * 1'
   # 定时跑时用的是下面「默认被选中」的两台机型
   schedule:
-    - cron: '0 21 * * *'
+    - cron: '7 21 * * *'
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
@@ -55,6 +60,10 @@ on:
         description: 'G7615V2'
         type: boolean
         default: false
+      dev_zte_g7715v5:
+        description: 'G7715V5 · 仅 itb'
+        type: boolean
+        default: false
       # ---------- 路由器 ----------
       dev_zte_zxslc-sr1010:
         description: 'SR1010'
@@ -86,7 +95,9 @@ permissions:
   actions: write
 
 jobs:
-  # 先把勾选的机型汇总成一个矩阵，定时触发（inputs 为空）时回落到默认两台
+  # 先把勾选的机型汇总成一个矩阵
+  #   定时触发（inputs 全空）→ 回落到默认两台
+  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认两台
   prepare:
     name: 汇总机型
     runs-on: ubuntu-22.04
@@ -98,6 +109,7 @@ jobs:
       - id: pick
         name: 汇总
         env:
+          EVENT: ${{ github.event_name }}
           D1: ${{ inputs.dev_star_sg350h }}
           D2: ${{ inputs.dev_zte_f7005mv3 }}
           D3: ${{ inputs.dev_zte_g7615av5 }}
@@ -109,29 +121,39 @@ jobs:
           D9: ${{ inputs.dev_zte_f7015tv3 }}
           D10: ${{ inputs.dev_zte_f7615uv3b }}
           D11: ${{ inputs.dev_zte_g7615v2 }}
-          D12: ${{ inputs.dev_zte_zxslc-sr1010 }}
-          D13: ${{ inputs.dev_zte_zxslc-sr1010-max }}
+          D12: ${{ inputs.dev_zte_g7715v5 }}
+          D13: ${{ inputs.dev_zte_zxslc-sr1010 }}
+          D14: ${{ inputs.dev_zte_zxslc-sr1010-max }}
         run: |
           set -euo pipefail
           list=""
-          [ "$D1" = "true" ] && list="$list star_sg350h"
-          [ "$D2" = "true" ] && list="$list zte_f7005mv3"
-          [ "$D3" = "true" ] && list="$list zte_g7615av5"
-          [ "$D4" = "true" ] && list="$list zte_g7615"
-          [ "$D5" = "true" ] && list="$list cmdc_hx5-9salite"
-          [ "$D6" = "true" ] && list="$list skyworth_sk-d840n"
-          [ "$D7" = "true" ] && list="$list skyworth_sk-d849n-cu"
-          [ "$D8" = "true" ] && list="$list zte_f7015uv3b"
-          [ "$D9" = "true" ] && list="$list zte_f7015tv3"
+          [ "$D1"  = "true" ] && list="$list star_sg350h"
+          [ "$D2"  = "true" ] && list="$list zte_f7005mv3"
+          [ "$D3"  = "true" ] && list="$list zte_g7615av5"
+          [ "$D4"  = "true" ] && list="$list zte_g7615"
+          [ "$D5"  = "true" ] && list="$list cmdc_hx5-9salite"
+          [ "$D6"  = "true" ] && list="$list skyworth_sk-d840n"
+          [ "$D7"  = "true" ] && list="$list skyworth_sk-d849n-cu"
+          [ "$D8"  = "true" ] && list="$list zte_f7015uv3b"
+          [ "$D9"  = "true" ] && list="$list zte_f7015tv3"
           [ "$D10" = "true" ] && list="$list zte_f7615uv3b"
           [ "$D11" = "true" ] && list="$list zte_g7615v2"
-          [ "$D12" = "true" ] && list="$list zte_zxslc-sr1010"
-          [ "$D13" = "true" ] && list="$list zte_zxslc-sr1010-max"
-          # 定时触发时 inputs 全空 → 默认两台
-          if [ -z "$(echo "$list" | tr -d ' ')" ]; then
-            list="star_sg350h zte_f7005mv3"
+          [ "$D12" = "true" ] && list="$list zte_g7715v5"
+          [ "$D13" = "true" ] && list="$list zte_zxslc-sr1010"
+          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010-max"
+
+          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认两台」
+          if [ -z "${list// /}" ]; then
+            if [ "$EVENT" = "schedule" ]; then
+              list="star_sg350h zte_f7005mv3"
+              echo "[i] 定时触发，使用默认两台"
+            else
+              echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认两台）"
+              exit 1
+            fi
           fi
-          json=$(printf '%s\n' $list | python3 -c 'import sys,json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+
+          json=$(python3 -c 'import sys,json; print(json.dumps(sys.argv[1:]))' $list)
           cnt=$(echo "$list" | wc -w)
           echo "选中机型：$list"
           echo "devices=$json" >> "$GITHUB_OUTPUT"
@@ -140,6 +162,7 @@ jobs:
   build:
     name: ${{ matrix.device }}
     needs: prepare
+    # 保险：机型列表为空时不跑（prepare 已在手动全不勾时 exit 1）
     if: ${{ needs.prepare.outputs.count != '0' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 350
@@ -165,6 +188,14 @@ jobs:
           sudo chown -R "$USER:$USER" "$BUILD_DIR"
           df -h / /mnt
 
+      # 可选保险：根分区只有 14G 的 runner 上先腾空预装 SDK。
+      # 不要动 /opt/hostedtoolcache —— 后面 upload-artifact 的 node 在那里。
+      - name: 清理预装 SDK（可选）
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /usr/local/share/boost /usr/local/.ghcup /usr/share/swift || true
+          df -h /
+
       - name: 安装编译依赖
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -186,7 +217,10 @@ jobs:
           set -euo pipefail
           rm -rf "$BUILD_DIR/repo"
           echo "[i] 上游: ${UPSTREAM_REPO} @ ${UPSTREAM_REF}"
-          git clone "https://github.com/${UPSTREAM_REPO}.git" "$BUILD_DIR/repo"
+          # 部分克隆：不下载历史 blob，只拉提交树，checkout 时按需取文件。
+          # 上游完整历史 2~4G，这一步能省 2~5 分钟，且任意 ref/commit 仍可 checkout。
+          git clone --filter=blob:none --no-checkout \
+            "https://github.com/${UPSTREAM_REPO}.git" "$BUILD_DIR/repo"
           cd "$BUILD_DIR/repo"
           if ! git checkout "$UPSTREAM_REF" 2>/dev/null; then
             echo "[i] 本地没有 ${UPSTREAM_REF}，改从远端直接取"
@@ -229,6 +263,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /mnt/wrt/repo/dl
+          # key 带 run_id 意味着永远不重复命中，每个 run 都会另存一份新的；
+          # cleanup 里每个机型只留最近 1 份，避免顶到 10G 的仓库缓存上限。
           key: dl-${{ matrix.device }}-${{ github.run_id }}
           restore-keys: |
             dl-${{ matrix.device }}-
@@ -392,6 +428,7 @@ jobs:
           set -euo pipefail
           cd "$BUILD_DIR/repo"
 
+          # 时间戳只取一次：文件名、固件版本、Release tag 共用，避免跨分钟不一致
           STAMP=$(date +%y%m%d-%H%M)
           BASE=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
           if [ -z "$BASE" ]; then
@@ -404,6 +441,7 @@ jobs:
           printf 'CONFIG_VERSION_NUMBER="%s"\nCONFIG_VERSION_FILENAMES=y\n' "$VERSION" >> .config
 
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "STAMP=${STAMP}" >> "$GITHUB_ENV"
           echo "[OK] 固件版本号 = ${VERSION}（同时写入文件名与 /etc/openwrt_release）"
           tail -3 .config
 
@@ -435,6 +473,11 @@ jobs:
           sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='%D ${BASE} · CheneyLaw · %BUILD_TIME%'|" "$RELEASE_TPL"
           sed -i "s|%BUILD_TIME%|$BUILD_TIME|" "$RELEASE_TPL"
 
+          # 上游一旦改了模板（比如把 DISTRIB_DESCRIPTION 拆行或换变量），
+          # sed 会静默不生效，这里显式兜住
+          grep -q "^DISTRIB_DESCRIPTION='%D .* · CheneyLaw · " "$RELEASE_TPL" \
+            || { echo "::error::openwrt_release 模板结构与预期不符，品牌描述没写进去"; cat "$RELEASE_TPL"; exit 1; }
+
           echo "[brand] 固件版本描述 = %D ${BASE} · CheneyLaw · $BUILD_TIME（LuCI 后缀已由编译期置空去除）"
 
       - name: 下载源码包
@@ -464,6 +507,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
+          # 与「写入版本号」共用同一个时间戳；万一上一步没跑（不会发生，但兜一下）
+          : "${STAMP:=$(date +%y%m%d-%H%M)}"
+
           mkdir -p upload
           shopt -s nullglob
           files=(bin/targets/zte/zx279133/*.bin bin/targets/zte/zx279133/*.itb)
@@ -491,7 +537,7 @@ jobs:
           cp .config "upload/config-${DEVICE}.txt"
           ( cd upload && sha256sum * > sha256sums.txt )
           ls -lh upload
-          echo "date=$(date +%y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+          echo "date=${STAMP}" >> "$GITHUB_OUTPUT"
           echo "time_human=$(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M')" >> "$GITHUB_OUTPUT"
 
       - name: 生成发布说明
@@ -542,8 +588,8 @@ jobs:
             echo "| 登录用户 | \`root\` |"
             echo "| 登录密码 | ${PW_DESC} |"
             echo "| 固件版本 | \`${VERSION}\` |"
-            echo "| 编译时间 | \`${{ steps.collect.outputs.time_human }}\` | "
-            echo "| 源码 | \`${UPSTREAM_REPO}\` | "
+            echo "| 编译时间 | \`${{ steps.collect.outputs.time_human }}\` |"
+            echo "| 源码 | \`${UPSTREAM_REPO}\` |"
             echo "| 触发方式 | ${{ github.event_name == 'schedule' && '定时自动编译' || '手动触发' }}（run #${GITHUB_RUN_NUMBER}） |"
             echo
             echo "### 编入的插件"
@@ -571,7 +617,6 @@ jobs:
           echo "--- 发布说明预览 ---"
           cat upload/release-notes.md
 
-
       - name: 上传 artifact
         if: ${{ !inputs.check_only }}
         uses: actions/upload-artifact@v4
@@ -586,13 +631,16 @@ jobs:
         if: ${{ (inputs.release || github.event_name == 'schedule') && !inputs.check_only }}
         uses: softprops/action-gh-release@v2
         with:
-          make_latest: true
+          # Latest 全局只有一个，多机型都抢会互相顶掉；
+          # 只让主力机型做 Latest，其余照常发但不占标记
+          make_latest: ${{ matrix.device == 'star_sg350h' }}
           tag_name: ${{ matrix.device }}-${{ steps.collect.outputs.date }}
           name: ${{ matrix.device }} ${{ steps.collect.outputs.date }}
           files: /mnt/wrt/repo/upload/*
           fail_on_unmatched_files: true
           body_path: /mnt/wrt/repo/upload/release-notes.md
-  # 编译结束后统一清理：每个机型各保留最近 3 次（artifact / Release / dl 缓存）
+
+  # 编译结束后统一清理：每个机型保留最近几次（artifact / Release / dl 缓存）
   cleanup:
     name: 清理旧产物
     needs: [prepare, build]
@@ -601,36 +649,49 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      KEEP: '3'
+      KEEP_ART: '3'
+      KEEP_REL: '3'
+      # dl 只是加速用，留最近 1 份即可；每份 1~2G，留多了会顶到 10G 仓库缓存上限
+      KEEP_CACHE: '1'
       DEVICES: ${{ needs.prepare.outputs.devices }}
     steps:
-      - name: 每个机型只保留最近 3 次
+      - name: 每个机型只保留最近几次
         run: |
           set -uo pipefail
           set +e   # 清理失败不影响主任务结论
           repo="${{ github.repository }}"
           devs=$(echo "$DEVICES" | tr -d '[]" ' | tr ',' ' ')
-          echo "=== 保留每个机型最近 $KEEP 次：$devs ==="
+          if [ -z "${devs// /}" ]; then
+            echo "[i] 没有机型，跳过清理"
+            exit 0
+          fi
+          echo "=== 保留 artifact ${KEEP_ART} / release ${KEEP_REL} / cache ${KEEP_CACHE} ==="
+          echo "机型：$devs"
 
-          art=$(gh api "repos/$repo/actions/artifacts?per_page=100")
-          rel=$(gh release list --limit 100 --json tagName,createdAt)
-          caches=$(gh cache list --limit 100 --json id,key,createdAt 2>/dev/null || echo '[]')
+          ART=/tmp/art.tsv; REL=/tmp/rel.json; CAC=/tmp/cac.json
+          # --paginate 才不会只拿到第一页 100 条
+          gh api --paginate "repos/$repo/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | [.id, .name, .created_at] | @tsv' > "$ART"
+          gh release list --limit 1000 --json tagName,createdAt > "$REL" 2>/dev/null || echo '[]' > "$REL"
+          gh cache list --limit 1000 --json id,key,createdAt > "$CAC" 2>/dev/null || echo '[]' > "$CAC"
 
           for dev in $devs; do
             echo "--- $dev ---"
 
             # 1) artifact：名字形如 ZWRT-<device>-<run_number>
-            echo "$art" | jq -r --arg p "ZWRT-$dev-" --argjson k "$KEEP" \
-              '.artifacts | map(select(.name | startswith($p))) | sort_by(.created_at) | reverse | .[$k:] | .[].id' |
-            while read -r id; do
-              [ -n "$id" ] || continue
-              echo "  删 artifact id=$id"
-              gh api -X DELETE "repos/$repo/actions/artifacts/$id" >/dev/null 2>&1 || true
-            done
+            #    必须用锚定正则，不能用 startswith：
+            #    zte_zxslc-sr1010 是 zte_zxslc-sr1010-max 的前缀，会误删 Max 的产物
+            awk -F'\t' -v p="^ZWRT-${dev}-[0-9]+$" '$2 ~ p {print $3"\t"$1}' "$ART" |
+              sort -r | tail -n +$((KEEP_ART + 1)) | cut -f2 |
+              while read -r id; do
+                [ -n "$id" ] || continue
+                echo "  删 artifact id=$id"
+                gh api -X DELETE "repos/$repo/actions/artifacts/$id" >/dev/null 2>&1 || true
+              done
 
             # 2) Release：tag 形如 <device>-<yymmdd-HHMM>，连 tag 一起删
-            echo "$rel" | jq -r --arg p "$dev-" --argjson k "$KEEP" \
-              'sort_by(.createdAt) | reverse | map(select(.tagName | startswith($p))) | .[$k:] | .[].tagName' |
+            jq -r --arg re "^${dev}-[0-9]{6}-[0-9]{4}$" --argjson k "$KEEP_REL" \
+              'sort_by(.createdAt) | reverse | map(select(.tagName | test($re))) | .[$k:] | .[].tagName' "$REL" |
             while read -r tag; do
               [ -n "$tag" ] || continue
               echo "  删 release $tag"
@@ -638,8 +699,8 @@ jobs:
             done
 
             # 3) dl 缓存：key 形如 dl-<device>-<run_id>
-            echo "$caches" | jq -r --arg p "dl-$dev-" --argjson k "$KEEP" \
-              'sort_by(.createdAt) | reverse | map(select(.key | startswith($p))) | .[$k:] | .[].id' |
+            jq -r --arg re "^dl-${dev}-[0-9]+$" --argjson k "$KEEP_CACHE" \
+              'sort_by(.createdAt) | reverse | map(select(.key | test($re))) | .[$k:] | .[].id' "$CAC" |
             while read -r cid; do
               [ -n "$cid" ] || continue
               echo "  删 cache id=$cid"
