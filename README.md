@@ -71,7 +71,7 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 定义的 **13 个机型**全部接入了工作流，都是勾选项。默认只勾前两台，其余按需点开。
+上游 `target/linux/zte/image/` 目前定义了 **14 个机型**，其中 **13 台已接入工作流**（都是勾选项），默认只勾前两台，其余按需点开；第 14 台 `zte_g7715v5` 上游 2026-12-05 才加入，尚未接入面板。
 
 | 默认 | input | Profile | 机型 | 产物 |
 |:---:|---|---|---|---|
@@ -88,12 +88,15 @@ ZWRT-Build/
 | | `dev_zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2<br>*测试，未实机验证* | sysupgrade + itb |
 | | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
 | | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
+| | —（未接入） | `zte_g7715v5` | ZTE ZXHN G7715V5<br>*上游 2026-12-05 新增，Wi-Fi 7* | **仅 itb，纯内存引导** |
 
 定时构建编 `star_sg350h` + `zte_f7005mv3`。
 
 > **G7615 不出 `sysupgrade.bin`**：上游 `pon-onus.mk` 里 `IMAGES :=` 被清空，等 webuboot 分区方案定型，现阶段只能出 `initramfs.itb` 做内存引导测试。
 >
-> **带 Wi-Fi 的 PON 机型**（G7615、G7615AV5、SK-D849N CU、F7615UV3b、G7615V2）上游统一标注“测试 / 未实机验证”，刷机前请确认能自行救砖。
+> **带 Wi-Fi 的 PON 机型**（G7615、G7615AV5、SK-D849N CU、F7615UV3b、G7615V2、G7715V5）上游统一标注“测试 / 未实机验证”，刷机前请确认能自行救砖。
+>
+> **G7715V5 暂不能直接刷**：上游把 `IMAGES` 和 `ARTIFACTS` 都置空，只因 SPI-NAND 分区在设备侧 SecBoot 校验通过前保持只读，目前只出内存引导的 `initramfs.itb`。
 
 ### 接入一个新机型
 
@@ -132,16 +135,17 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 **定时**
 
-默认每两天一次，UTC 偶数日 20:00（北京时间次日 04:00）。改间隔只动一行：
+默认每天一次，UTC 21:00（北京时间次日 05:00）。改间隔只动这一行：
 
 ```yaml
   schedule:
-    - cron: '0 20 * * *'      # 每天
-    # - cron: '0 20 */2 * *'  # 每两天（当前）
-    # - cron: '0 20 * * 1'    # 每周一
+    - cron: '0 21 * * *'        # 每天 UTC 21:00（当前）
+    # - cron: '0 13 * * *'      # 每天北京时间 21:00
+    # - cron: '0 13 */2 * *'    # 每两天北京时间 21:00
+    # - cron: '0 13 * * 1'      # 每周一北京时间 21:00
 ```
 
-> `schedule` 只认默认分支上的 workflow 文件。
+> `schedule` 的 cron 一律按 **UTC** 解释，`timezone` 字段在 Actions 里无效；`schedule` 也只认默认分支上的 workflow 文件。
 
 ---
 
@@ -202,7 +206,8 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 插件清单以 `plugins.conf` 为准，这里只列大类：
 
-- **ZTE 光猫**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`luci-app-zte-iptv`、`zte-pon-tools`、`zte-core`（机型默认）
+- **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v4，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
+- **IPTV**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（来自 `plugins.conf`，非机型默认）
 - **内网穿透**：EasyTier、ZeroTier、Lucky
 - **网关**：Lumen（纯 C 轻量网关，Lucky 的替代实现）
 - **工具**：ttyd（Web 终端）
@@ -253,3 +258,4 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 ---
 
 <sub>本仓库仅存放构建配置。固件按「原样」提供，不对任何设备损坏、数据丢失或法律风险负责。</sub>
+
