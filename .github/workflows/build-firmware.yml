@@ -447,38 +447,32 @@ jobs:
 
       - name: 写入品牌与版本描述
         if: ${{ !inputs.check_only }}
+        env:
+          # 仓库标识：默认取当前仓库，改名或被人 fork 后会自动跟着变。
+          # 想固定成字面量就改成 REPO_SLUG: 'CheneyLaw/ZWRT-Build'
+          REPO_SLUG: ${{ github.repository }}
         run: |
           set -euo pipefail
           cd "$BUILD_DIR/repo"
 
-          BUILD_TIME="$(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M')"
-
-          # 跟随上游基础版本号：优先取 .config 里的版本号并去掉本流程追加的
-          # -yyMMdd-HHMM 编译戳；取不到则从 version.mk 默认值提取（如 25.12-SNAPSHOT）。
-          CFG_VER=$(grep -m1 '^CONFIG_VERSION_NUMBER=' .config | cut -d= -f2- | tr -d '"' || true)
-          if [ -n "$CFG_VER" ]; then
-            BASE=$(echo "$CFG_VER" | sed -E 's/-[0-9]{6}-[0-9]{4}$//')
-          else
-            BASE=$(sed -n 's/^VERSION_NUMBER:=\$(if \$(VERSION_NUMBER),\$(VERSION_NUMBER),\([^)]*\))/\1/p' include/version.mk | head -1)
-          fi
-          [ -n "$BASE" ] || BASE=SNAPSHOT
-
           RELEASE_TPL="package/base-files/files/etc/openwrt_release"
           [ -f "$RELEASE_TPL" ] || { echo "::error::找不到 $RELEASE_TPL"; exit 1; }
+          [ -n "${REPO_SLUG:-}" ] || { echo "::error::REPO_SLUG 为空，无法写入仓库标识"; exit 1; }
 
-          # 修订号置空：状态栏不再追加 r38482-xxxxxxx 源码 commit
-          sed -i "s/^DISTRIB_REVISION=.*/DISTRIB_REVISION=''/ " "$RELEASE_TPL"
-          # 描述行：%D 底包名 · 上游基础版本号 · 署名 · 编译时间；
-          # LuCI 分支后缀由前端自动追加（/ LuCI ... branch），后端模板无法改写或加前缀。
-          sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='%D ${BASE} · CheneyLaw · %BUILD_TIME%'|" "$RELEASE_TPL"
-          sed -i "s|%BUILD_TIME%|$BUILD_TIME|" "$RELEASE_TPL"
+          # 描述行 = LuCI 概览页那一行「固件版本」：
+          #   ImmortalWrt 25.12-SNAPSHOT-261207-2107 · CheneyLaw/ZWRT-Build · r38499-009a677a43
+          # %D = 底包名；%V = CONFIG_VERSION_NUMBER（已含编译时间戳，和文件名完全一致）；
+          # %C = VERSION_CODE（源码 revision，如 r38499-009a677a43）。
+          # 全部用上游模板变量而不是写死字符串：版本号只有 .config 一个源头，不会两处打架。
+          # 既然要显示 commit，DISTRIB_REVISION 就不再置空，避免「字段为空但描述里有 commit」的自相矛盾。
+          sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION='%D %V · ${REPO_SLUG} · %C'|" "$RELEASE_TPL"
 
           # 上游一旦改了模板（比如把 DISTRIB_DESCRIPTION 拆行或换变量），
           # sed 会静默不生效，这里显式兜住
-          grep -q "^DISTRIB_DESCRIPTION='%D .* · CheneyLaw · " "$RELEASE_TPL" \
+          grep -qF "DISTRIB_DESCRIPTION='%D %V · ${REPO_SLUG} · %C'" "$RELEASE_TPL" \
             || { echo "::error::openwrt_release 模板结构与预期不符，品牌描述没写进去"; cat "$RELEASE_TPL"; exit 1; }
 
-          echo "[brand] 固件版本描述 = %D ${BASE} · CheneyLaw · $BUILD_TIME（LuCI 后缀已由编译期置空去除）"
+          echo "[brand] 固件版本描述 = %D %V · ${REPO_SLUG} · %C"
 
       - name: 下载源码包
         if: ${{ !inputs.check_only }}
