@@ -229,7 +229,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 - **内网穿透**：EasyTier、ZeroTier、Lucky
 - **网关**：Lumen（纯 C 轻量网关，Lucky 的替代实现）
 - **工具**：ttyd（Web 终端）
-- **主题**：Argon、Vantage（含实时仪表盘）、AeroWRT
+- **主题**：Maofan（猫点饭，默认）、Argon、Vantage（含实时仪表盘）
 - **中文界面**：`CONFIG_LUCI_LANG_zh_Hans=y`，已启用包的中文翻译自动跟进来
 
 完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。
