@@ -1,10 +1,11 @@
 name: Build Firmware
 
 on:
-  # 定时自动编译：每天北京时间 21:07
+  # 定时自动编译：每天两次（北京时间 09:07 / 21:07）
   #   timezone 用 IANA 时区名，cron 按该时区解释（GitHub 已支持，不要再换算成 UTC）
   #   分钟故意不写 0：整点是 schedule 最拥堵的时刻，容易被延迟甚至直接丢弃
-  # 改间隔只动这一行：
+  #   写两条是为了容错：某一条被高负载丢弃时，另一条当天还有机会兜住
+  # 改间隔只动下面 schedule 块：
   #   每天 21:07        '7 21 * * *'
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
@@ -27,11 +28,11 @@ on:
         default: true
       # ---------- 其他光猫 ----------
       dev_zte_g7615av5:
-        description: 'G7615AV5 · 仅 itb'
+        description: 'G7615AV5 · 升级包 + itb'
         type: boolean
         default: false
       dev_zte_g7615:
-        description: 'G7615 · 仅 itb'
+        description: 'G7615 · 升级包 + itb（无 Wi-Fi）'
         type: boolean
         default: false
       dev_cmdc_hx5-9salite:
@@ -605,6 +606,11 @@ jobs:
                 *)                       echo "- \`$(basename "$f")\`" ;;
               esac
             done
+            # G7615 V1 当前是「有线优先」形态：上游恢复了 sysupgrade.bin，但同一补丁把 PCIe/Wi-Fi 全关了
+            if [ "${DEVICE}" = "zte_g7615" ]; then
+              echo
+              echo "> **G7615 V1 注意**：上游 2026-12-09 起恢复了 \`sysupgrade.bin\`，但同一补丁把设备树里的 PCIe 控制器（pcie0/1/2、msi0/1/2、woe）全部设为 disabled——冷启动 PCIe 探测约有 60% 概率挂死 AXI 总线。所以本固件**有线口正常、Wi-Fi 起不来**，等上游后续 PCIe 冷启动补丁。"
+            fi
             echo
             echo "刷机有风险，务必确认机型匹配，并保留原厂固件备份；刷入后首次登录建议立刻修改密码。"
           } > upload/release-notes.md
@@ -705,3 +711,4 @@ jobs:
           done
 
           echo "[OK] 清理完成"
+
