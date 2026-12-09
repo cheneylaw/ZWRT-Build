@@ -9,7 +9,7 @@ on:
   #   每天 21:07        '7 21 * * *'
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
-  # 定时跑时用的是下面「默认被选中」的两台机型
+  # 定时跑时用的是下面「默认被选中」的四台机型
   schedule:
     - cron: '7 21 * * *'
       timezone: "Asia/Shanghai"
@@ -17,22 +17,26 @@ on:
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
-      # ---------- 默认勾选：日常出固件就这两台 ----------
+      # ---------- 默认勾选：这四台一次全编 ----------
       dev_star_sg350h:
         description: 'SG350H · 211M UBI'
+        type: boolean
+        default: true
+      dev_zte_f7005tv3:
+        description: 'F7005TV3 · 10G-EPON'
         type: boolean
         default: true
       dev_zte_f7005mv3:
         description: 'F7005MV3'
         type: boolean
         default: true
+      dev_zte_g7615:
+        description: 'G7615 · 升级包 + itb（无 Wi-Fi）'
+        type: boolean
+        default: true
       # ---------- 其他光猫 ----------
       dev_zte_g7615av5:
         description: 'G7615AV5 · 升级包 + itb'
-        type: boolean
-        default: false
-      dev_zte_g7615:
-        description: 'G7615 · 升级包 + itb（无 Wi-Fi）'
         type: boolean
         default: false
       dev_cmdc_hx5-9salite:
@@ -99,8 +103,8 @@ permissions:
 
 jobs:
   # 先把勾选的机型汇总成一个矩阵
-  #   定时触发（inputs 全空）→ 回落到默认两台
-  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认两台
+  #   定时触发（inputs 全空）→ 回落到默认四台
+  #   手动触发但一个都没勾 → 直接报错，不再偷偷编默认四台
   prepare:
     name: 汇总机型
     runs-on: ubuntu-22.04
@@ -114,44 +118,46 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           D1: ${{ inputs.dev_star_sg350h }}
-          D2: ${{ inputs.dev_zte_f7005mv3 }}
-          D3: ${{ inputs.dev_zte_g7615av5 }}
+          D2: ${{ inputs.dev_zte_f7005tv3 }}
+          D3: ${{ inputs.dev_zte_f7005mv3 }}
           D4: ${{ inputs.dev_zte_g7615 }}
-          D5: ${{ inputs.dev_cmdc_hx5-9salite }}
-          D6: ${{ inputs.dev_skyworth_sk-d840n }}
-          D7: ${{ inputs.dev_skyworth_sk-d849n-cu }}
-          D8: ${{ inputs.dev_zte_f7015uv3b }}
-          D9: ${{ inputs.dev_zte_f7015tv3 }}
-          D10: ${{ inputs.dev_zte_f7615uv3b }}
-          D11: ${{ inputs.dev_zte_g7615v2 }}
-          D12: ${{ inputs.dev_zte_g7715v5 }}
-          D13: ${{ inputs.dev_zte_zxslc-sr1010 }}
-          D14: ${{ inputs.dev_zte_zxslc-sr1010-max }}
+          D5: ${{ inputs.dev_zte_g7615av5 }}
+          D6: ${{ inputs.dev_cmdc_hx5-9salite }}
+          D7: ${{ inputs.dev_skyworth_sk-d840n }}
+          D8: ${{ inputs.dev_skyworth_sk-d849n-cu }}
+          D9: ${{ inputs.dev_zte_f7015uv3b }}
+          D10: ${{ inputs.dev_zte_f7015tv3 }}
+          D11: ${{ inputs.dev_zte_f7615uv3b }}
+          D12: ${{ inputs.dev_zte_g7615v2 }}
+          D13: ${{ inputs.dev_zte_g7715v5 }}
+          D14: ${{ inputs.dev_zte_zxslc-sr1010 }}
+          D15: ${{ inputs.dev_zte_zxslc-sr1010-max }}
         run: |
           set -euo pipefail
           list=""
           [ "$D1"  = "true" ] && list="$list star_sg350h"
-          [ "$D2"  = "true" ] && list="$list zte_f7005mv3"
-          [ "$D3"  = "true" ] && list="$list zte_g7615av5"
+          [ "$D2"  = "true" ] && list="$list zte_f7005tv3"
+          [ "$D3"  = "true" ] && list="$list zte_f7005mv3"
           [ "$D4"  = "true" ] && list="$list zte_g7615"
-          [ "$D5"  = "true" ] && list="$list cmdc_hx5-9salite"
-          [ "$D6"  = "true" ] && list="$list skyworth_sk-d840n"
-          [ "$D7"  = "true" ] && list="$list skyworth_sk-d849n-cu"
-          [ "$D8"  = "true" ] && list="$list zte_f7015uv3b"
-          [ "$D9"  = "true" ] && list="$list zte_f7015tv3"
-          [ "$D10" = "true" ] && list="$list zte_f7615uv3b"
-          [ "$D11" = "true" ] && list="$list zte_g7615v2"
-          [ "$D12" = "true" ] && list="$list zte_g7715v5"
-          [ "$D13" = "true" ] && list="$list zte_zxslc-sr1010"
-          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010-max"
+          [ "$D5"  = "true" ] && list="$list zte_g7615av5"
+          [ "$D6"  = "true" ] && list="$list cmdc_hx5-9salite"
+          [ "$D7"  = "true" ] && list="$list skyworth_sk-d840n"
+          [ "$D8"  = "true" ] && list="$list skyworth_sk-d849n-cu"
+          [ "$D9"  = "true" ] && list="$list zte_f7015uv3b"
+          [ "$D10" = "true" ] && list="$list zte_f7015tv3"
+          [ "$D11" = "true" ] && list="$list zte_f7615uv3b"
+          [ "$D12" = "true" ] && list="$list zte_g7615v2"
+          [ "$D13" = "true" ] && list="$list zte_g7715v5"
+          [ "$D14" = "true" ] && list="$list zte_zxslc-sr1010"
+          [ "$D15" = "true" ] && list="$list zte_zxslc-sr1010-max"
 
-          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认两台」
+          # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
           if [ -z "${list// /}" ]; then
             if [ "$EVENT" = "schedule" ]; then
-              list="star_sg350h zte_f7005mv3"
-              echo "[i] 定时触发，使用默认两台"
+              list="star_sg350h zte_f7005tv3 zte_f7005mv3 zte_g7615"
+              echo "[i] 定时触发，使用默认四台"
             else
-              echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认两台）"
+              echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认四台）"
               exit 1
             fi
           fi
