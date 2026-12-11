@@ -130,7 +130,7 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 | `dev_*` | 前四台 | 要编哪些机型，可多选，并行上限 4 |
 | `release` | ✅ | 编完创建 Release；定时触发总是创建 |
 | `check_only` | ⬜ | 只验证配置不编译，约 10 分钟，用来验证包名 |
-| `upstream_ref` | `master` | 上游的 ref，可填分支 / 标签 / commit |
+| `upstream_ref` | `next` | 上游的 ref，可填分支 / 标签 / commit |
 
 只想验证配置时记得把 `release` 关掉，否则 `check_only` 会先把 `release` 挡掉——两者同时为真时 `check_only` 优先，不会误发。
 
@@ -167,11 +167,11 @@ Actions → 左侧 `Build Firmware` → `Run workflow`，按需勾选：
 
 ## 固定上游版本
 
-不填 `upstream_ref` 就是跟随 `master`，上游推什么就编什么。想复现某次成功的构建，或者上游推了半成品想回退：
+不填 `upstream_ref` 就是跟随 `next`，上游推什么就编什么。想复现某次成功的构建，或者上游推了半成品想回退：
 
 ```yaml
 upstream_ref: '9c7a7060'          # 某个 commit（示例）
-upstream_ref: 'master'            # 默认，跟随最新
+upstream_ref: 'next'              # 默认，跟随最新
 ```
 
 这比 fork + Sync 更直接：不需要合并，不需要解决冲突，只改一个输入。

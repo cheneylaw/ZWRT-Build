@@ -92,10 +92,10 @@ on:
         type: boolean
         default: false
       upstream_ref:
-        description: '上游 ref（默认 master）'
+        description: '上游 ref（默认 next）'
         required: false
         type: string
-        default: 'master'
+        default: 'next'
 
 permissions:
   contents: write
@@ -188,7 +188,7 @@ jobs:
       BUILD_DIR: /mnt/wrt
       TZ: Asia/Shanghai
       UPSTREAM_REPO: fxfall/ZWRT
-      UPSTREAM_REF: ${{ inputs.upstream_ref || 'master' }}
+      UPSTREAM_REF: ${{ inputs.upstream_ref || 'next' }}
     steps:
       - name: 准备 /mnt 编译盘
         run: |
