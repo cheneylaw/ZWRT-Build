@@ -33,12 +33,12 @@ on:
       dev_zte_g7615:
         description: 'G7615 · 升级包 + itb（无 Wi-Fi）'
         type: boolean
-        default: true
+        default: false
       # ---------- 其他光猫 ----------
       dev_zte_g7615av5:
         description: 'G7615AV5 · 升级包 + itb'
         type: boolean
-        default: false
+        default: true
       dev_cmdc_hx5-9salite:
         description: 'HX5-9saLite'
         type: boolean
@@ -154,7 +154,7 @@ jobs:
           # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
           if [ -z "${list// /}" ]; then
             if [ "$EVENT" = "schedule" ]; then
-              list="star_sg350h zte_f7005tv3 zte_f7005mv3 zte_g7615"
+              list="star_sg350h zte_f7005tv3 zte_f7005mv3 zte_g7615av5"
               echo "[i] 定时触发，使用默认四台"
             else
               echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认四台）"
