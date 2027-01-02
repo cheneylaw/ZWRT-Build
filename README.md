@@ -2,7 +2,7 @@
 
 ![Build Firmware](https://github.com/cheneylaw/ZWRT-Build/actions/workflows/build-firmware.yml/badge.svg)
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 光猫自动编译仓库**。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZX279133 / ZX279132 光猫自动编译仓库**。
 
 这里不含任何上游源码，只放「怎么编」和「编哪些插件」。每次构建时实时拉取上游，打上本仓库的配置，产出可直接刷机的 ImmortalWrt 固件。
 
@@ -80,9 +80,9 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `fxfall/ZWRT @ master` 的 README 目前列出 **38 个机型 Profile**（其正文统计口径为 35 款实体硬件、33 款 `ZX279133`/`ZX279132` 机型共 57 个 `.mk` Profile，另含 `ZX279131`/`ZX279128` 独立目标）。
+上游 `fxfall/ZWRT @ master` 的 README 支持矩阵目前列出 **40 个机型 Profile**（状态：🟢 已验证 20、🟡 部分可用 6、🔵 测试中 10、🧪 仅内存版 4）；上游正文说明 `target/linux/zte/` 共有 **69 个 `.mk` Profile**（含 `-nowifi` 变体），另含 `ZX279131`/`ZX279128` 独立目标。
 
-本仓库工作流已接入其中 **17 个常用 ZX279133 / ZX279132 Profile**（均为 `workflow_dispatch` 勾选项），默认勾选前四台（SG350H / G7615 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
+本仓库工作流已接入其中 **19 个常用 ZX279133 / ZX279132 Profile**（均为 `workflow_dispatch` 勾选项），默认勾选前四台（SG350H / G7615 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
 
 | 默认 | input | Profile | 机型 | 上游状态 | 产物 |
 |:---:|---|---|---|---|---|
@@ -99,8 +99,10 @@ ZWRT-Build/
 | | `dev_zte_f7615uv3b` | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b<br>*联通 FTTR，下行 FTTR 口暂未适配* | 🔵 测试中 | sysupgrade + itb |
 | | `dev_zte_f7615mv3` | `zte_f7615mv3` | ZTE ZXHN F7615MV3<br>*移动版* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_zte_f7615mv30` | `zte_f7615mv30` | ZTE ZXHN F7615MV30<br>*移动版* | 🟢 已验证 | sysupgrade + itb |
+| | `dev_zte_f7615tv3-4m` | `zte_f7615tv3-4m` | ZTE ZXHN F7615TV3 (4M)<br>*4 MiB 校准分区，与 2M 版不可混刷* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_zte_g7615v2` | `zte_g7615v2` | ZTE ZXHN G7615V2<br>*联通 FTTR* | 🔵 测试中 | sysupgrade + itb |
 | | `dev_zte_g7715v5` | `zte_g7715v5` | ZTE ZXHN G7715V5<br>*持久化 NAND/PON/USB 正常，Wi-Fi 7 QCN9224 与下行 FTTR 待修复* | 🟡 部分可用 | sysupgrade + itb |
+| | `dev_zte_g301` | `zte_g301` | ZTE ZXHN G301<br>*ZX279132，Syzygy 双 UBI；刷闪存前需先刷 Syzygy U-Boot* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010<br>*工作流未提供外部引导文件，按上游默认仅出内存版* | 🟢 已验证 | **仅 itb** |
 | | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max<br>*单槽合并布局* | 🟢 已验证 | sysupgrade + itb |
 
@@ -115,9 +117,11 @@ ZWRT-Build/
 - 🔵 测试中：`skyworth_sk-d841n`（SK-D841N）、`zte_f7015mv3`（F7015MV3）、`zte_f7615tv3`（F7615TV3）、`skyworth_sk-d849l`（SK-D849L）、`zte_g7615tv2`（G7615TV2）
 - 🧪 仅内存版（仅 `initramfs.itb`）：`zte_g7611v2`（G7611V2）、`star_sg659hz`（SG659HZ）、`zte_g100s-17n3`（G100S/G100P-17N3 512M 闪存版）、`ruijie_t60g`（Ruijie T60G，`zx279131` 独立目标）
 
-> **G7615 V1 刷机提示**：上游当前标记为 🔵 测试中，采用 Syzygy 双 UBI 持久化方案；原厂 U-Boot 可以 TFTP 跑内存版，刷入闪存需先刷现代 Syzygy U-Boot。刷前请确认能自行救砖并保留原厂固件备份。
+> **G7615 V1 / G301 刷机提示**：上游当前标记为 🔵 测试中 / 🟢 已验证，均采用 Syzygy 双 UBI 持久化方案；原厂 U-Boot 可以 TFTP 跑内存版，刷入闪存需先刷现代 Syzygy U-Boot。刷前请确认能自行救砖并保留原厂固件备份。
 >
-> **带 Wi-Fi 光猫状态**：G7615AV5、F7615MV3、F7615MV30 已实机验证；G7715V5 部分可用（QCN9224 Wi-Fi 7 与下行 FTTR 仍待修复）；G7615、G7615V2、F7615UV3b、SK-D849N CU 仍为测试中；F7615TV3、G7615TV2、SK-D849L 等上游已支持但本工作流暂未接入。
+> **F7615TV3 4M 刷机提示**：F7615TV3 存在 2 MiB 与 4 MiB 两种校准分区布局，`zte_f7615tv3-4m` 仅适用于 4 MiB 版本（`parameter tags` 4M @0x500000、`wlan` 4M @0x900000），与 `zte_f7615tv3` 的镜像不可混刷；刷前请用 `cat /proc/mtd` 核对分区。
+>
+> **带 Wi-Fi 光猫状态**：G7615AV5、F7615MV3、F7615MV30 已实机验证；G7715V5 部分可用（QCN9224 Wi-Fi 7 与下行 FTTR 仍待修复）；G7615、G7615V2、F7615UV3b、SK-D849N CU 仍为测试中；F7615TV3（2M 版）、G7615TV2、SK-D849L 等上游已支持但本工作流暂未接入；F7615TV3 4M 版与 G301 本次已加入。
 >
 > **G7715V5 持久化 NAND 提示**：已产出 `sysupgrade.bin` + `initramfs.itb`，采用 16 MiB kernel + 217 MiB 全 UBI 布局，会覆盖原厂 `kernel2/rootfs2` 等分区，已无原厂双系统后路，刷前务必备份原厂固件。
 
@@ -126,8 +130,8 @@ ZWRT-Build/
 上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
 
 1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
-2. `prepare` 步骤的 `env:` 里加 `D18: ${{ inputs.dev_zte_xxx }}`（当前 D1~D17 已被占用）
-3. `prepare` 的 `run:` 里加 `[ "$D18" = "true" ] && list="$list zte_xxx"`
+2. `prepare` 步骤的 `env:` 里加 `D20: ${{ inputs.dev_zte_xxx }}`（当前 D1~D19 已被占用）
+3. `prepare` 的 `run:` 里加 `[ "$D20" = "true" ] && list="$list zte_xxx"`
 
 `list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
 
