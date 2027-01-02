@@ -33,9 +33,6 @@ ZWRT-Build/
 ├── packages.extra.conf                     # 上游没有、需要从 GitHub 拉源码的包
 ├── feeds.extra.conf                        # 可选：额外 feed
 ├── files/                                  # 可选：覆盖到固件根目录的文件
-├── prebuilt/                               # 预编译包：原始 APK + 解包后的本地包
-│   ├── Prism-RS-WZFX-2.0.0-r121.apk        #   Prism-RS 原始 APK（留档/更新来源）
-│   └── pig/                                #   本地包（Makefile + files/，编进固件）
 └── README.md
 ```
 
@@ -46,7 +43,6 @@ ZWRT-Build/
 | `packages.extra.conf` | `包名 仓库地址 包目录`，从外部仓库拉源码 | 外部插件不可用 |
 | `feeds.extra.conf` | 追加 `src-git` feed | 只用上游四个默认 feed |
 | `files/` | 直接覆盖到固件根目录（如 `files/etc/config/network`） | 使用上游默认配置 |
-| `prebuilt/` | 预编译包目录（`prebuilt/<包名>/` 含 Makefile 与 files/），构建前拷入 `package/` | 未启用预编译插件 |
 
 同一目录还可以放 `plugins-<机型>.conf`，只对指定机型生效，优先级高于 `plugins.conf`。
 
@@ -64,7 +60,6 @@ ZWRT-Build/
    ├─ 恢复 dl + ccache 共享缓存（check_only 跳过）
    ├─ feeds update && install
    ├─ 追加外部插件（同一仓库只 clone 一次）
-   ├─ 追加预编译包（prebuilt/<包名>/ → package/<包名>）
    ├─ 写入基础配置并按 Device profile 自动识别 subtarget（zx279133 / zx279132）
    ├─ 应用插件清单 → make defconfig（每个包逐个校验，缺一个就报错退出）
    ├─ 写入版本号（含编译时间戳）
@@ -253,7 +248,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 - **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v5，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
 - **ZTE 专用功能**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（IPTV）、`luci-app-zte-oc`（ZX279133 / ZX279132 NPU / CCI / NPPT 频率控制，带 20 秒确认与自动回滚）、`luci-app-zmesh`（EasyMesh 管理，配合上游 `zte-meshd`）
-- **代理 / 网关**：`pig`（Prism-RS / WZFX 2.0.0-r121 预编译包：Concord 代理核心 + LuCI「Prism Rs」面板，已替换原来的 `luci-app-prism`）、`luci-app-lumen`（纯 C 轻量网关）、EasyTier（`easytier` + `luci-app-easytier`，来自 `packages.extra.conf`）
+- **代理 / 网关**：`luci-app-prism`（上游内置 Prism：Mihomo + sing-box 双核心策略路由与 NPU 直通桥接，已停用 Prism-RS 预编译包）、`luci-app-lumen`（纯 C 轻量网关）、EasyTier（`easytier` + `luci-app-easytier`，来自 `packages.extra.conf`）
 - **端口映射**：`natmap` + `luci-app-natmap`（全锥型 NAT 下的 TCP/UDP 端口映射，来自上游 packages/luci feed）
 - **工具**：`luci-app-ttyd`（Web 终端）
 - **固件在线更新**：`luci-app-zwrt-update`（从 `cheneylaw/ZWRT-Build` 的 GitHub Releases 检测匹配当前机型的 sysupgrade 固件，校验 SHA-256 和镜像后在线刷入，默认保留配置）
@@ -265,17 +260,13 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 
 完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。`plugins.conf` 中仍保留 ZeroTier、Lucky、FlowProxy、LXC、Docker、fwupdate、dae 等注释项，需要时取消注释并在 `packages.extra.conf` / `feeds.extra.conf` 补齐来源即可。
 
-### 预编译插件：Prism-RS（`pig`）
+### Prism（上游 `luci-app-prism`）
 
-Prism-RS（WZFX）只提供预编译 `.apk`，仓库用 `prebuilt/` 托管并在每次构建时打进固件：
+当前代理面板使用上游 `fxfall/ZWRT` 主树自带的 `luci-app-prism`（`package/fxfall/luci-app-prism`），在 `plugins.conf` 中启用 `luci-app-prism` 即可，无需额外 feed 或预编译包。
 
-- 原始安装包：`prebuilt/Prism-RS-WZFX-2.0.0-r121.apk`
-- 解包内容：`prebuilt/pig/files/`（已去掉原包自带的 `lib/apk/packages/pig.list`）
-- 本地包定义：`prebuilt/pig/Makefile`，包名/版本与厂商 APK 一致（`pig 2.0.0-r121`），依赖 `curl`、`ca-bundle`
-- 构建时 workflow 的「追加预编译包」步骤会把 `prebuilt/<包名>/` 拷进源码树 `package/<包名>`，再由 `plugins.conf` 中的 `pig` 选中编入固件
-- 原 `luci-app-prism` 已从 `plugins.conf` 移除，避免两个代理面板/数据面同时存在
-
-**更新 Prism-RS 版本**：用新的 `.apk` 替换 `prebuilt/` 下的原始包 → 解包覆盖 `prebuilt/pig/files/`（同样排除 `lib/apk/packages/*.list`）→ 同步修改 `prebuilt/pig/Makefile` 的 `PKG_VERSION` / `PKG_RELEASE`。
+- 提供 Mihomo + sing-box 双核心策略路由、区域分流、LAN/WAN 黑白名单与 NPU 直通桥接
+- 控制接口已适配上游新的 `/dev/nnp`（同时兼容旧 `/dev/zx279133-ctl`），避免 Prism-RS 预编译包的旧接口警告
+- 原 Prism-RS 预编译包（`pig`）及其 `prebuilt/` 目录已停用并移除；如需恢复，可从 git 历史找回
 
 ---
 
