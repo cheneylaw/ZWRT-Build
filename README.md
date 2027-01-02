@@ -77,7 +77,7 @@ ZWRT-Build/
 
 上游 `fxfall/ZWRT @ master` 的 README 支持矩阵目前列出 **40 个机型 Profile**（状态：🟢 已验证 20、🟡 部分可用 6、🔵 测试中 10、🧪 仅内存版 4）；上游正文说明 `target/linux/zte/` 共有 **69 个 `.mk` Profile**（含 `-nowifi` 变体），另含 `ZX279131`/`ZX279128` 独立目标。
 
-本仓库工作流已接入其中 **19 个常用 ZX279133 / ZX279132 Profile**（均为 `workflow_dispatch` 勾选项），默认勾选前四台（SG350H / G7615 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
+本仓库工作流已接入其中 **20 个常用 ZX279133 / ZX279132 Profile**（均为 `workflow_dispatch` 勾选项），默认勾选前四台（SG350H / G7615 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
 
 | 默认 | input | Profile | 机型 | 上游状态 | 产物 |
 |:---:|---|---|---|---|---|
@@ -88,6 +88,7 @@ ZWRT-Build/
 | | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*电信版* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*移动版，无 Wi-Fi* | 🟢 已验证 | sysupgrade + itb |
+| | `dev_skyworth_sk-d847n` | `skyworth_sk-d847n` | Skyworth SK-D847N<br>*移动版，2.5G + Wi-Fi 6* | 🟢 已验证 | sysupgrade + itb |
 | | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*联通版，默认未勾无线包* | 🔵 测试中 | sysupgrade + itb |
 | | `dev_zte_f7015uv3b` | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b<br>*联通版* | 🔵 测试中 | sysupgrade + itb |
 | | `dev_zte_f7015tv3` | `zte_f7015tv3` | ZTE ZXHN F7015TV3<br>*电信版，部分指示灯待核对* | 🟡 部分可用 | sysupgrade + itb |
@@ -107,7 +108,7 @@ ZWRT-Build/
 
 以下机型上游 `master` 已提供 Device Profile，但尚未在 `workflow_dispatch` 中提供勾选项；需要时可按下方「接入一个新机型」加入：
 
-- 🟢 已验证：`skyworth_sk-d840l`（SK-D840L）、`star_sg651h`（SG651H）、`skyworth_sk-d847n`（SK-D847N）、`zte_g7615a`（G7615A，ZX279132）、`zte_g7716v6`（G7716V6）、`cmdc_hx5-fm1pro`（CMDC HX5-FM1Pro，ZX279132）、`skyworth_sk-d849n-cm`（SK-D849N CM）、`cmcc_fxm6000`（FXM6000）
+- 🟢 已验证：`skyworth_sk-d840l`（SK-D840L）、`star_sg651h`（SG651H）、`zte_g7615a`（G7615A，ZX279132）、`zte_g7716v6`（G7716V6）、`cmdc_hx5-fm1pro`（CMDC HX5-FM1Pro，ZX279132）、`skyworth_sk-d849n-cm`（SK-D849N CM）、`cmcc_fxm6000`（FXM6000）
 - 🟡 部分可用：`zte_zxslc-sr7420`（问天 BE7200 MAX / SR7420，需外部引导文件）、`zte_zxhn-z500`（ZXHN Z500，`zx279128` 独立目标）、`zte_hx5_fm1pro`（HX5-FM1Pro，ZX279132，需 BootWeb/第三方引导）、`cmdc_dcmg150`（DCMG150）
 - 🔵 测试中：`skyworth_sk-d841n`（SK-D841N）、`zte_f7015mv3`（F7015MV3）、`zte_f7615tv3`（F7615TV3）、`skyworth_sk-d849l`（SK-D849L）、`zte_g7615tv2`（G7615TV2）
 - 🧪 仅内存版（仅 `initramfs.itb`）：`zte_g7611v2`（G7611V2）、`star_sg659hz`（SG659HZ）、`zte_g100s-17n3`（G100S/G100P-17N3 512M 闪存版）、`ruijie_t60g`（Ruijie T60G，`zx279131` 独立目标）
@@ -116,7 +117,7 @@ ZWRT-Build/
 >
 > **F7615TV3 4M 刷机提示**：F7615TV3 存在 2 MiB 与 4 MiB 两种校准分区布局，`zte_f7615tv3-4m` 仅适用于 4 MiB 版本（`parameter tags` 4M @0x500000、`wlan` 4M @0x900000），与 `zte_f7615tv3` 的镜像不可混刷；刷前请用 `cat /proc/mtd` 核对分区。
 >
-> **带 Wi-Fi 光猫状态**：G7615AV5、F7615MV3、F7615MV30 已实机验证；G7715V5 部分可用（QCN9224 Wi-Fi 7 与下行 FTTR 仍待修复）；G7615、G7615V2、F7615UV3b、SK-D849N CU 仍为测试中；F7615TV3（2M 版）、G7615TV2、SK-D849L 等上游已支持但本工作流暂未接入；F7615TV3 4M 版与 G301 本次已加入。
+> **带 Wi-Fi 光猫状态**：G7615AV5、F7615MV3、F7615MV30 已实机验证；G7715V5 部分可用（QCN9224 Wi-Fi 7 与下行 FTTR 仍待修复）；G7615、G7615V2、F7615UV3b、SK-D849N CU 仍为测试中；F7615TV3（2M 版）、G7615TV2、SK-D849L 等上游已支持但本工作流暂未接入；F7615TV3 4M 版、G301 与 SK-D847N 已加入。
 >
 > **G7715V5 持久化 NAND 提示**：已产出 `sysupgrade.bin` + `initramfs.itb`，采用 16 MiB kernel + 217 MiB 全 UBI 布局，会覆盖原厂 `kernel2/rootfs2` 等分区，已无原厂双系统后路，刷前务必备份原厂固件。
 
@@ -125,8 +126,8 @@ ZWRT-Build/
 上游加了新机型时，在 `build-firmware.yml` 里改三处，缺一处就会“勾了不生效”：
 
 1. `workflow_dispatch.inputs` 下加一个布尔项，例如 `dev_zte_xxx`
-2. `prepare` 步骤的 `env:` 里加 `D20: ${{ inputs.dev_zte_xxx }}`（当前 D1~D19 已被占用）
-3. `prepare` 的 `run:` 里加 `[ "$D20" = "true" ] && list="$list zte_xxx"`
+2. `prepare` 步骤的 `env:` 里加 `D21: ${{ inputs.dev_zte_xxx }}`（当前 D1~D20 已被占用）
+3. `prepare` 的 `run:` 里加 `[ "$D21" = "true" ] && list="$list zte_xxx"`
 
 `list` 里写的是 **Target Profile 名**，必须与 `target/linux/zte/image/**/*.mk` 中 `define Device/<名字>` 完全一致。写错不会静默出错，「写入基础配置」那步会用 `grep` 校验并在 2 分钟内报 `机型未生效`。
 
